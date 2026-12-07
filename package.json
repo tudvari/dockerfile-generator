@@ -31,6 +31,10 @@
   "dependencies": {
     "jsonschema": "^1.4.0"
   },
+  "overrides": {
+    "glob": "^14.0.8",
+    "minimatch": "^11.0.10"
+  },
   "nyc": {
     "all": true,
     "exclude": [

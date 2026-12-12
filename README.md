@@ -7,9 +7,11 @@ Generate Dockerfiles from JSON or convert an existing Dockerfile into JSON.
 
 ## Latest release
 
-### 5.0.6 (September 22, 2026)
+### 6.0.0 (December 12, 2026)
 
-- Updated dependencies.
+- Added `HEALTHCHECK`, `ONBUILD`, and `MAINTAINER` support.
+- Added the public `generateFromArray` API with input validation.
+- Migrated ESLint to flat config and added linting to GitHub Actions.
 
 See [ReleaseNotes.md](ReleaseNotes.md) for earlier releases.
 

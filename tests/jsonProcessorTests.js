@@ -181,6 +181,25 @@ describe('jsonProcessorTests - processTests', () => {
     expect(respObject.shell).toEqual(expectedArray);
   });
 
+  it('process - HEALTHCHECK', () => {
+    const foundFunction = jsonProcessor.determineFunction('HEALTHCHECK NONE');
+    expect(foundFunction.name).toEqual('processHEALTHCHECK');
+    expect(foundFunction('HEALTHCHECK NONE').healthcheck).toEqual('NONE');
+  });
+
+  it('process - ONBUILD', () => {
+    const foundFunction = jsonProcessor.determineFunction('ONBUILD RUN npm install');
+    expect(foundFunction.name).toEqual('processONBUILD');
+    expect(foundFunction('ONBUILD RUN npm install').onbuild).toEqual('RUN npm install');
+  });
+
+  it('process - MAINTAINER', () => {
+    const foundFunction = jsonProcessor.determineFunction('MAINTAINER Test User <test@example.com>');
+    expect(foundFunction.name).toEqual('processMAINTAINER');
+    expect(foundFunction('MAINTAINER Test User <test@example.com>').maintainer)
+        .toEqual('Test User <test@example.com>');
+  });
+
   it('process - ENTRYPOINT', () => {
     const foundFunction = jsonProcessor.determineFunction('ENTRYPOINT ["test.run","-b","param"]');
     expect(foundFunction.name).toEqual('processENTRYPOINT');

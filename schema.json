@@ -56,6 +56,36 @@
         "args": {"$ref": "#/definitions/list_or_dict"},
         "stopsignal" : {"type": "string"},
         "shell" : {"type": "array", "items": {"type": "string"}},
+        "healthcheck": {
+            "oneOf": [
+              {"type": "string"},
+              {
+                "type": "object",
+                "properties": {
+                  "none": {"type": "boolean"},
+                  "interval": {"type": "string"},
+                  "timeout": {"type": "string"},
+                  "start_period": {"type": "string"},
+                  "start_interval": {"type": "string"},
+                  "retries": {"type": "integer", "minimum": 1},
+                  "test": {
+                    "oneOf": [
+                      {"type": "string"},
+                      {"type": "array", "items": {"type": "string"}}
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+        },
+        "onbuild": {
+            "oneOf": [
+              {"type": "string"},
+              {"type": "array", "items": {"type": "string"}}
+            ]
+        },
+        "maintainer": {"type": "string"},
         "comment" : {"type": "string"}
     },
     "required": ["from"],

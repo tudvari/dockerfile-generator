@@ -5,6 +5,15 @@ const {describe, it, expect} = require('@jest/globals');
 const generator = require('../.');
 
 describe('JSON To Dockerfile', () => {
+  it('Array input', async () => {
+    const input = [
+      {from: {baseImage: 'nginx:latest'}},
+      {run: ['npm', 'install']},
+    ];
+    const resp = await generator.generateFromArray(input);
+    expect(resp).toEqual('FROM nginx:latest\nRUN [ "npm", "install" ]\n');
+  });
+
   it('Empty JSON as input - Validation Error', async () => {
     await expect(generator.generate({})).rejects.toThrow('Input Validation error');
   });

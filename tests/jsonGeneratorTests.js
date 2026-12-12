@@ -51,4 +51,24 @@ describe('JSONGenerator Tests', () => {
     const expectedValue = 'Some Value';
     expect(generateResult[Object.keys(generateResult)[1]]).toEqual(expectedValue);
   });
+
+  it('Valid Dockerfile - HEALTHCHECK, ONBUILD, MAINTAINER', async () => {
+    const buf = Buffer.from(
+        'FROM nginx:latest\n' +
+        'MAINTAINER Test User <test@example.com>\n' +
+        'HEALTHCHECK NONE\n' +
+        'ONBUILD RUN npm install\n' +
+        'ONBUILD COPY . /app\n',
+    );
+    const bufferStream = new Stream.PassThrough();
+    bufferStream.end(buf);
+
+    const generateResult = await jsonGenerator.generateJSON(bufferStream);
+    expect(generateResult).toEqual({
+      from: {baseImage: 'nginx:latest'},
+      maintainer: 'Test User <test@example.com>',
+      healthcheck: 'NONE',
+      onbuild: ['RUN npm install', 'COPY . /app'],
+    });
+  });
 });

@@ -18,6 +18,8 @@ The purpose of this document to collect the supported keywords with examples.
 - [working_dir](#working_dir)
 - [args](#args)
 - [onbuild](#onbuild)
+- [healthcheck](#healthcheck)
+- [maintainer](#maintainer)
 - [shell](#shell)
 - [comment](#comment)
 
@@ -599,6 +601,101 @@ ARG arg2
 ```javascript
 FROM nginx:latest
 STOPSIGNAL signal
+```
+
+### ONBUILD
+### Keyword schema
+```json
+"onbuild": {
+    "oneOf": [
+        {"type": "string"},
+        {"type": "array", "items": {"type": "string"}}
+    ]
+}
+```
+
+ONBUILD accepts one trigger or an array of triggers.
+
+###### Input
+```javascript
+{
+    "from": {"baseImage": "nginx:latest"},
+    "onbuild": ["RUN npm install", "COPY . /app"]
+}
+```
+###### Output
+```dockerfile
+FROM nginx:latest
+ONBUILD RUN npm install
+ONBUILD COPY . /app
+```
+
+### HEALTHCHECK
+### Keyword schema
+```json
+"healthcheck": {
+    "oneOf": [
+        {"type": "string"},
+        {
+            "type": "object",
+            "properties": {
+                "none": {"type": "boolean"},
+                "interval": {"type": "string"},
+                "timeout": {"type": "string"},
+                "start_period": {"type": "string"},
+                "start_interval": {"type": "string"},
+                "retries": {"type": "integer", "minimum": 1},
+                "test": {
+                    "oneOf": [
+                        {"type": "string"},
+                        {"type": "array", "items": {"type": "string"}}
+                    ]
+                }
+            }
+        }
+    ]
+}
+```
+
+Use the string form for a complete HEALTHCHECK suffix, or an object to generate options and a command. A string `test` uses shell form; an array `test` uses exec form.
+
+###### Input
+```javascript
+{
+    "from": {"baseImage": "nginx:latest"},
+    "healthcheck": {
+        "interval": "30s",
+        "timeout": "5s",
+        "retries": 3,
+        "test": "curl -f http://localhost"
+    }
+}
+```
+###### Output
+```dockerfile
+FROM nginx:latest
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -f http://localhost
+```
+
+### MAINTAINER
+### Keyword schema
+```json
+"maintainer": {"type": "string"}
+```
+
+MAINTAINER is retained for Dockerfile compatibility; modern Dockerfiles generally use a `LABEL maintainer=...` instead.
+
+###### Input
+```javascript
+{
+    "from": {"baseImage": "nginx:latest"},
+    "maintainer": "Test User <test@example.com>"
+}
+```
+###### Output
+```dockerfile
+FROM nginx:latest
+MAINTAINER Test User <test@example.com>
 ```
 
 ### SHELL

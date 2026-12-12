@@ -3,6 +3,16 @@
   "version": "6.0.0",
   "description": "Dockerfile generator for NodeJS",
   "main": "index.js",
+  "files": [
+    "index.js",
+    "lib/dockerGenerator.js",
+    "lib/dockerProcessor.js",
+    "lib/jsonGenerator.js",
+    "lib/jsonProcessor.js",
+    "schema.json",
+    "References.md",
+    "ReleaseNotes.md"
+  ],
   "scripts": {
     "generate-tests": "./node_modules/mocha/bin/mocha generateTests.js",
     "convertjson-tests": "./node_modules/mocha/bin/mocha convertToJSONTests.js",

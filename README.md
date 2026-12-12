@@ -218,8 +218,12 @@ try {
 
 ## Development
 
+See the [contribution guide](https://github.com/tudvari/dockerfile-generator/blob/master/CONTRIBUTING.md)
+for setup, testing, and pull request guidance. AI coding agents should also
+read the repository's [agent instructions](https://github.com/tudvari/dockerfile-generator/blob/master/AGENTS.md).
+
 ```shell
-npm install
+npm ci
 npm test
 npm run linter
 ```

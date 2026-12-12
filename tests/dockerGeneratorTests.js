@@ -93,7 +93,6 @@ describe('GeneratorTests', () => {
 
     const generateResult = Generator.generateDockerFile({from: {baseImage: 'nginx:latest'}, add});
     expect(generateResult).toEqual('FROM nginx:latest\nADD key1 value1\nADD key2 value2\n');
-
   });
 
   it('Valid JSON - FROM, ADD in object form', () => {
@@ -173,6 +172,25 @@ describe('GeneratorTests', () => {
     expect(generateResult).toEqual('FROM nginx:latest\nHEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -f http://localhost\n');
   });
 
+  it('Valid JSON - HEALTHCHECK NONE object form', () => {
+    const generateResult = Generator.generateDockerFile({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: {none: true},
+    });
+    expect(generateResult).toEqual('FROM nginx:latest\nHEALTHCHECK NONE\n');
+  });
+
+  it('Rejects invalid HEALTHCHECK objects', () => {
+    expect(() => Generator.generateDockerFile({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: {},
+    })).toThrow('Input Validation error');
+    expect(() => Generator.generateDockerFile({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: {test: []},
+    })).toThrow('Input Validation error');
+  });
+
   it('Valid JSON - FROM, ONBUILD array', () => {
     const generateResult = Generator.generateDockerFile({
       from: {baseImage: 'nginx:latest'},
@@ -202,6 +220,15 @@ describe('GeneratorTests', () => {
   it('Valid ARRAY', () => {
     const generateResult = Generator.generateDockerFileFromArray([{from: {baseImage: 'nginx:latest'}}]);
     expect(generateResult).toEqual('FROM nginx:latest\n');
+  });
+
+  it('Rejects invalid array input', () => {
+    expect(() => Generator.generateDockerFileFromArray([{}]))
+        .toThrow('Input Validation error');
+    expect(() => Generator.generateDockerFileFromArray([{run: 1}]))
+        .toThrow('Input Validation error');
+    expect(() => Generator.generateDockerFileFromArray([null]))
+        .toThrow('Input Validation error');
   });
 
   it('Valid ARRAY - FROM, ARG', () => {

@@ -608,8 +608,12 @@ STOPSIGNAL signal
 ```json
 "onbuild": {
     "oneOf": [
-        {"type": "string"},
-        {"type": "array", "items": {"type": "string"}}
+        {"type": "string", "minLength": 1},
+        {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "minLength": 1}
+        }
     ]
 }
 ```
@@ -635,29 +639,42 @@ ONBUILD COPY . /app
 ```json
 "healthcheck": {
     "oneOf": [
-        {"type": "string"},
+        {"type": "string", "minLength": 1, "pattern": "\\S"},
         {
             "type": "object",
             "properties": {
-                "none": {"type": "boolean"},
-                "interval": {"type": "string"},
-                "timeout": {"type": "string"},
-                "start_period": {"type": "string"},
-                "start_interval": {"type": "string"},
+                "none": {"enum": [true]}
+            },
+            "required": ["none"],
+            "additionalProperties": false
+        },
+        {
+            "type": "object",
+            "properties": {
+                "interval": {"type": "string", "minLength": 1},
+                "timeout": {"type": "string", "minLength": 1},
+                "start_period": {"type": "string", "minLength": 1},
+                "start_interval": {"type": "string", "minLength": 1},
                 "retries": {"type": "integer", "minimum": 1},
                 "test": {
                     "oneOf": [
-                        {"type": "string"},
-                        {"type": "array", "items": {"type": "string"}}
+                        {"type": "string", "minLength": 1, "pattern": "\\S"},
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {"type": "string"}
+                        }
                     ]
                 }
-            }
+            },
+            "required": ["test"],
+            "additionalProperties": false
         }
     ]
 }
 ```
 
-Use the string form for a complete HEALTHCHECK suffix, or an object to generate options and a command. A string `test` uses shell form; an array `test` uses exec form.
+A non-empty string supplies a complete HEALTHCHECK suffix. Use `{"none": true}` to disable the health check, or provide an object with a non-empty `test` string or array; optional timing and retry settings become Docker options. An array `test` uses exec form, and each argument is escaped.
 
 ###### Input
 ```javascript

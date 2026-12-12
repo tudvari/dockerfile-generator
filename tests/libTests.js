@@ -14,6 +14,11 @@ describe('JSON To Dockerfile', () => {
     expect(resp).toEqual('FROM nginx:latest\nRUN [ "npm", "install" ]\n');
   });
 
+  it('Array input validation errors reject', async () => {
+    await expect(generator.generateFromArray([{run: 1}]))
+        .rejects.toThrow('Input Validation error');
+  });
+
   it('Empty JSON as input - Validation Error', async () => {
     await expect(generator.generate({})).rejects.toThrow('Input Validation error');
   });
@@ -50,10 +55,10 @@ describe('JSON To Dockerfile', () => {
       shell: ['cmd', 'param1', 'param2'],
     };
 
-      const respLiteral = 'FROM nginx:latest\nRUN [ "test.run" ]\nCMD [ "test.cmd" ]\nLABEL name=value\nENV env1=value1\nENV env2=value2\nADD src1 dst1\nADD src2 dst2\nCOPY src1 dst1\nCOPY src2 dst2\nEXPOSE 80/tcp\nENTRYPOINT [ "/home/test" ]\nVOLUME /home/testvolume\nUSER testuser\nWORKDIR /home/app\nARG value1\nARG value2\nSTOPSIGNAL stop\nSHELL [ "cmd", "param1", "param2" ]\n';
+    const respLiteral = 'FROM nginx:latest\nRUN [ "test.run" ]\nCMD [ "test.cmd" ]\nLABEL name=value\nENV env1=value1\nENV env2=value2\nADD src1 dst1\nADD src2 dst2\nCOPY src1 dst1\nCOPY src2 dst2\nEXPOSE 80/tcp\nENTRYPOINT [ "/home/test" ]\nVOLUME /home/testvolume\nUSER testuser\nWORKDIR /home/app\nARG value1\nARG value2\nSTOPSIGNAL stop\nSHELL [ "cmd", "param1", "param2" ]\n';
 
-      const resp = await generator.generate(inputJSON);
-      expect(resp).toEqual(respLiteral);
+    const resp = await generator.generate(inputJSON);
+    expect(resp).toEqual(respLiteral);
   });
 
   it('JSON contains all element - add/copy values are full path', async () => {
@@ -86,10 +91,10 @@ describe('JSON To Dockerfile', () => {
       shell: ['cmd', 'param1', 'param2'],
     };
 
-      const respLiteral = 'FROM nginx:latest\nRUN [ "test.run" ]\nCMD [ "test.cmd" ]\nLABEL name=value\nENV env1=value1\nENV env2=value2\nADD /home/src1 /home/dst1\nADD /home/src2 /home/dst2\nCOPY /home/src1 dst1\nCOPY /home/src2 dst2\nEXPOSE 80/tcp\nENTRYPOINT [ "/home/test" ]\nVOLUME /home/testvolume\nUSER testuser\nWORKDIR /home/app\nARG value1\nARG value2\nSTOPSIGNAL stop\nSHELL [ "cmd", "param1", "param2" ]\n';
+    const respLiteral = 'FROM nginx:latest\nRUN [ "test.run" ]\nCMD [ "test.cmd" ]\nLABEL name=value\nENV env1=value1\nENV env2=value2\nADD /home/src1 /home/dst1\nADD /home/src2 /home/dst2\nCOPY /home/src1 dst1\nCOPY /home/src2 dst2\nEXPOSE 80/tcp\nENTRYPOINT [ "/home/test" ]\nVOLUME /home/testvolume\nUSER testuser\nWORKDIR /home/app\nARG value1\nARG value2\nSTOPSIGNAL stop\nSHELL [ "cmd", "param1", "param2" ]\n';
 
-      const resp = await generator.generate(inputJSON);
-      expect(resp).toEqual(respLiteral);
+    const resp = await generator.generate(inputJSON);
+    expect(resp).toEqual(respLiteral);
   });
 
   it('All element JSON to Dockerfile ', async () => {
@@ -120,10 +125,10 @@ describe('JSON To Dockerfile', () => {
       shell: ['/bin/bash', '-c', 'echo', 'hello'],
     };
 
-      const respLiteral = 'FROM nginx:latest\nRUN [ "adduser", "--disabled-password", "-gecos", "", "testuser" ]\nVOLUME /home/testuser/app\nUSER testuser\nWORKDIR /home/testuser/app\nLABEL name=value\nENV env1=value1\nENV env2=value2\nADD test.run /home/testuser/app/test.run\nCOPY test.cmd /home/testuser/app/test.cmd\nENTRYPOINT [ "tail" ]\nCMD [ "-f", "/dev/null" ]\nEXPOSE 80/tcp\nARG value1\nARG value2\nSTOPSIGNAL stop\nSHELL [ "/bin/bash", "-c", "echo", "hello" ]\n';
+    const respLiteral = 'FROM nginx:latest\nRUN [ "adduser", "--disabled-password", "-gecos", "", "testuser" ]\nVOLUME /home/testuser/app\nUSER testuser\nWORKDIR /home/testuser/app\nLABEL name=value\nENV env1=value1\nENV env2=value2\nADD test.run /home/testuser/app/test.run\nCOPY test.cmd /home/testuser/app/test.cmd\nENTRYPOINT [ "tail" ]\nCMD [ "-f", "/dev/null" ]\nEXPOSE 80/tcp\nARG value1\nARG value2\nSTOPSIGNAL stop\nSHELL [ "/bin/bash", "-c", "echo", "hello" ]\n';
 
-      const resp = await generator.generate(inputJSON);
-      expect(resp).toEqual(respLiteral);
+    const resp = await generator.generate(inputJSON);
+    expect(resp).toEqual(respLiteral);
   });
 });
 

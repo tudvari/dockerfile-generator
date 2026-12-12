@@ -7,8 +7,8 @@
     "generate-tests": "./node_modules/mocha/bin/mocha generateTests.js",
     "convertjson-tests": "./node_modules/mocha/bin/mocha convertToJSONTests.js",
     "test": "jest --config jest.config.cjs",
-    "linter": "npx eslint *.js tests/*.js",
-    "lint": "./node_modules/eslint/bin/eslint.js -c .eslintrc.js ."
+    "linter": "eslint .",
+    "lint": "npm run linter"
   },
   "keywords": [
     "dockerfile",

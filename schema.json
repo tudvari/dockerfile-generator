@@ -58,31 +58,43 @@
         "shell" : {"type": "array", "items": {"type": "string"}},
         "healthcheck": {
             "oneOf": [
-              {"type": "string"},
+              {"type": "string", "minLength": 1, "pattern": "\\S"},
               {
                 "type": "object",
                 "properties": {
-                  "none": {"type": "boolean"},
-                  "interval": {"type": "string"},
-                  "timeout": {"type": "string"},
-                  "start_period": {"type": "string"},
-                  "start_interval": {"type": "string"},
+                  "none": {"enum": [true]}
+                },
+                "required": ["none"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "interval": {"type": "string", "minLength": 1},
+                  "timeout": {"type": "string", "minLength": 1},
+                  "start_period": {"type": "string", "minLength": 1},
+                  "start_interval": {"type": "string", "minLength": 1},
                   "retries": {"type": "integer", "minimum": 1},
                   "test": {
                     "oneOf": [
-                      {"type": "string"},
-                      {"type": "array", "items": {"type": "string"}}
+                      {"type": "string", "minLength": 1, "pattern": "\\S"},
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {"type": "string"}
+                      }
                     ]
                   }
                 },
+                "required": ["test"],
                 "additionalProperties": false
               }
             ]
         },
         "onbuild": {
             "oneOf": [
-              {"type": "string"},
-              {"type": "array", "items": {"type": "string"}}
+              {"type": "string", "minLength": 1},
+              {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
             ]
         },
         "maintainer": {"type": "string"},

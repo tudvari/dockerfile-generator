@@ -85,6 +85,7 @@ The accepted JSON shape varies by instruction. Arrays are rendered in exec form 
 ### Multiple stages and repeated instructions
 
 Use an array of instruction objects with `generateFromArray` when the Dockerfile needs repeated instructions or multiple build stages.
+Each array item must be a non-empty object, and its values are validated against the same instruction schema as `generate`.
 
 ```javascript
 const dockerfile = await generator.generateFromArray([
@@ -195,11 +196,18 @@ dist
 
 ## Error handling
 
-The `generate` function rejects with `Input Validation error` when the input does not satisfy the JSON schema.
+The `generate` and `generateFromArray` functions reject with `Input Validation error` when the input does not satisfy the JSON schema.
 
 ```javascript
 try {
   await generator.generate({});
+} catch (error) {
+  console.error(error.message);
+  // Input Validation error
+}
+
+try {
+  await generator.generateFromArray([{run: 1}]);
 } catch (error) {
   console.error(error.message);
   // Input Validation error

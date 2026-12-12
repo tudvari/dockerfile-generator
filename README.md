@@ -43,7 +43,7 @@ The package supports the following instructions:
 - `HEALTHCHECK`
 - `ONBUILD`
 - `MAINTAINER`
-- `Comments`
+- `COMMENTS`
 
 See [References.md](References.md) for the JSON schema and examples for each instruction.
 

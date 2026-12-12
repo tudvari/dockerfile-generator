@@ -1,263 +1,237 @@
 # dockerfile-generator
 
-Generating Dockerfile from JSON and generate JSON document from a Dockerfile.  
-  
-![Node.js CI](https://github.com/tudvari/dockerfile-generator/workflows/Node.js%20CI/badge.svg)
+Generate Dockerfiles from JSON or convert an existing Dockerfile into JSON.
+
+[![Node.js CI](https://github.com/tudvari/dockerfile-generator/workflows/Node.js%20CI/badge.svg)](https://github.com/tudvari/dockerfile-generator/actions)
 [![npm version](https://badge.fury.io/js/dockerfile-generator.svg)](https://badge.fury.io/js/dockerfile-generator)
 
-##  Latest release note
+## Latest release
 
-## Version 5.0.6 (22.09.2026)
-- Update dependencies
+### 6.0.0 (December 12, 2026)
 
-## Version 5.0.5 (14.03.2026)
-- Update dependencies
-- Migrate tests from mocha to jest
+- Added `HEALTHCHECK`, `ONBUILD`, and `MAINTAINER` support.
+- Added the public `generateFromArray` API with input validation.
+- Migrated ESLint to flat config and added linting to GitHub Actions.
 
-## Version 5.0.4 (21.12.2025)
-- Update dependencies
-
-Release notes of previous versions: [Release notes](ReleaseNotes.md).
+See [ReleaseNotes.md](ReleaseNotes.md) for earlier releases.
 
 ## Installation
 
 ```shell
 npm install dockerfile-generator
 ```
-## How to use the library
 
-You can find here the reference doc: [References](References.md).
+## Supported Dockerfile instructions
 
-```Javascript
-const generator = require('dockerfile-generator')
+The package supports the following instructions:
 
-const result = await generator.generateDockerFile(inputJson)
-// Result is a generated Dockerfile.
+- `FROM`
+- `RUN`
+- `CMD`
+- `LABEL`
+- `EXPOSE`
+- `ENV`
+- `ADD`
+- `COPY`
+- `ENTRYPOINT`
+- `VOLUME`
+- `USER`
+- `WORKDIR`
+- `ARG`
+- `STOPSIGNAL`
+- `SHELL`
+- `HEALTHCHECK`
+- `ONBUILD`
+- `MAINTAINER`
+- Comments
 
-const generateResult = generator.generateDockerFileFromArray(inputArray)
-// Result is a generated Dockerfile.
+See [References.md](References.md) for the JSON schema and examples for each instruction.
 
-const convertedJSON = generator.convertToJSON(inputDockerFile)
-// Result is a generated JSON from Dockerfile.
+## Generate a Dockerfile
 
-const genereratedIgnore = await generator.generateIgnoreFile(ignoredElementsArray)
-// generatedIgnore is a generated dockerignore file
-```
-
-## Examples
-
-##### Example for Dockerfile Generation JSON Input ( generateDockerFile function )
-
-###### Input
-
-```json
-    {
-      "from": "nginx:latest",
-      "run": [ "adduser", "--disabled-password", "-gecos", "", "testuser" ],
-      "volumes": [ "/home/testuser/app" ],
-      "user": "testuser",
-      "working_dir": "/home/testuser/app",
-      "labels": {
-        "name": "value"
-      },
-      "env": {
-        "env1": "value1",
-        "env2": "value2"
-      },
-      "add": {
-        "test.run" : "/home/testuser/app/test.run"
-      },
-      "copy":  {
-        "test.cmd" : "/home/testuser/app/test.cmd"
-      },
-      "entrypoint": "tail",
-      "cmd": ["-f", "/dev/null"],
-      "expose": ["80/tcp"],
-      "args": [ "value1", "value2"],
-      "stopsignal": "stop",
-      "shell": [ "/bin/bash", "-c", "echo", "hello" ],
-      "comment": "This is a comment"
-    }
-```
-###### Output
+The `generate` function accepts a JSON object. The `from` property is required.
 
 ```javascript
-FROM nginx:latest
-RUN [ "adduser", "--disabled-password", "-gecos", "", "testuser" ]
-VOLUME /home/testuser/app
-USER testuser
-WORKDIR /home/testuser/app
-LABEL name=value
-ENV env1=value1
-ENV env2=value2
-ADD test.run /home/testuser/app/test.run
-COPY test.cmd /home/testuser/app/test.cmd
-ENTRYPOINT [ "tail" ]
-CMD [ "-f", "/dev/null" ]
-EXPOSE 80/tcp
-ARG value1
-ARG value2
-STOPSIGNAL stop
-SHELL [ "/bin/bash", "-c", "echo", "hello"]
-# This is a comment
+const generator = require('dockerfile-generator');
+
+const dockerfile = await generator.generate({
+  from: {
+    baseImage: 'nginx:latest',
+  },
+  run: [
+    'apt-get',
+    'update',
+  ],
+  env: {
+    APP_ENV: 'production',
+  },
+  expose: ['80/tcp'],
+  cmd: ['nginx', '-g', 'daemon off;'],
+});
+
+console.log(dockerfile);
 ```
 
-##### Example for Dockerfile Generation Array Input ( generateDockerFileFromArray function )
+Output:
 
-###### Input
+```dockerfile
+FROM nginx:latest
+RUN [ "apt-get", "update" ]
+ENV APP_ENV=production
+EXPOSE 80/tcp
+CMD [ "nginx", "-g", "daemon off;" ]
+```
+
+The accepted JSON shape varies by instruction. Arrays are rendered in exec form where the instruction supports exec form; see [References.md](References.md) for details.
+
+### Multiple stages and repeated instructions
+
+Use an array of instruction objects with `generateFromArray` when the Dockerfile needs repeated instructions or multiple build stages.
+Each array item must be a non-empty object, and its values are validated against the same instruction schema as `generate`.
+
+```javascript
+const dockerfile = await generator.generateFromArray([
+  {
+    'from-1': {
+      baseImage: 'node:20',
+      alias: 'builder',
+    },
+  },
+  {
+    workdir: '/app',
+  },
+  {
+    copy: {
+      '.': '/app',
+    },
+  },
+  {
+    run: ['npm', 'install'],
+  },
+  {
+    'from-2': {
+      baseImage: 'node:20-alpine',
+    },
+  },
+  {
+    copy: {
+      from: 'builder',
+      '/app': '/app',
+    },
+  },
+]);
+```
+
+Output:
+
+```dockerfile
+FROM node:20 AS builder
+WORKDIR /app
+COPY . /app
+RUN [ "npm", "install" ]
+FROM node:20-alpine
+COPY --from=builder /app /app
+```
+
+Keys with a numeric suffix, such as `from-1` and `from-2`, use the same processor as `from`.
+
+## Convert a Dockerfile to JSON
+
+`convertToJSON` accepts a readable stream containing Dockerfile text.
+
+```javascript
+const fs = require('fs');
+const generator = require('dockerfile-generator');
+
+const dockerfileStream = fs.createReadStream('Dockerfile');
+const dockerfileJson = await generator.convertToJSON(dockerfileStream);
+
+console.log(dockerfileJson);
+```
+
+Example result:
 
 ```json
-  [
-    {
-      "from": "nginx:latest"
-    },
-     {
-      "run": [ "adduser", "--disabled-password", "-gecos", "", "testuser" ]
-    },
-     {
-      "volumes": [ "/home/testuser/app" ]
-    },
-     {
-      "user": "testuser"
-    },
-     {
-      "working_dir": "/home/testuser/app"
-    },
-     {  
-      "labels": {
-        "name": "value"
-      }
-    },
-     {
-      "env": {
-        "env1": "value1",
-        "env2": "value2"
-      }
-    },
-     {
-      "add": {
-        "test.run" : "/home/testuser/app/test.run"
-      }
-    },
-     {
-      "copy":  {
-        "test.cmd" : "/home/testuser/app/test.cmd"
-      }
-    },
-    {  
-      "entrypoint": "tail"
-    },
-    {
-      "cmd": ["-f", "/dev/null"]
-    },
-    {
-      "expose": ["80/tcp"]
-    },
-    {
-      "args": [ "value1", "value2"]
-    },
-    {
-      "stopsignal": "stop"
-    },
-    {
-      "shell": [ "/bin/bash", "-c", "echo", "hello" ]
-    },
+{
+  "from": {
+    "baseImage": "nginx:latest"
+  },
+  "run": [
+    "apt-get",
+    "update"
+  ],
+  "env": {
+    "APP_ENV": "production"
+  },
+  "expose": [
+    "80/tcp"
+  ],
+  "cmd": [
+    "nginx",
+    "-g",
+    "daemon off;"
   ]
+}
 ```
-###### Output
+
+The converter concatenates repeated array instructions and merges repeated key-value instructions. Repeated single-value instructions use the last value. For example, repeated `ONBUILD` instructions become an array.
+
+## Generate a `.dockerignore` file
 
 ```javascript
-FROM nginx:latest
-RUN [ "adduser", "--disabled-password", "-gecos", "", "testuser" ]
-VOLUME /home/testuser/app
-USER testuser
-WORKDIR /home/testuser/app
-LABEL name=value
-ENV env1=value1
-ENV env2=value2
-ADD test.run /home/testuser/app/test.run
-COPY test.cmd /home/testuser/app/test.cmd
-ENTRYPOINT [ "tail" ]
-CMD [ "-f", "/dev/null" ]
-EXPOSE 80/tcp
-ARG value1
-ARG value2
-STOPSIGNAL stop
-SHELL [ "/bin/bash", "-c", "echo", "hello"]
-```
-#### Example for JSON Generation ( convertToJSON function )
+const generator = require('dockerfile-generator');
 
-##### Example Input
-
-```javascript
-FROM nginx:latest
-RUN [ "adduser", "--disabled-password", "-gecos", "", "testuser" ]
-VOLUME /home/testuser/app
-USER testuser
-WORKDIR /home/testuser/app
-LABEL name=value
-ENV env1=value1
-ENV env2=value2
-ADD test.run /home/testuser/app/test.run
-COPY test.cmd /home/testuser/app/test.cmd
-ENTRYPOINT [ "tail" ]
-CMD [ "-f", "/dev/null" ]
-EXPOSE 80/tcp
-ARG value1
-ARG value2
-STOPSIGNAL stop
-SHELL [ "/bin/bash", "-c", "echo", "hello"]
-# This is a comment
+const content = await generator.generateIgnoreFile([
+  'node_modules',
+  '.git',
+  'dist',
+]);
 ```
 
-##### Example Output
+Output:
 
-```json
-    {
-      "from": "nginx:latest",
-      "run": [ "adduser", "--disabled-password", "-gecos", "", "testuser" ],
-      "volumes": [ "/home/testuser/app" ],
-      "user": "testuser",
-      "working_dir": "/home/testuser/app",
-      "labels": {
-        "name": "value"
-      },
-      "env": {
-        "env1": "value1",
-        "env2": "value2"
-      },
-      "add": {
-        "test.run" : "/home/testuser/app/test.run"
-      },
-      "copy":  {
-        "test.cmd" : "/home/testuser/app/test.cmd"
-      },
-      "entrypoint": "tail",
-      "cmd": ["-f", "/dev/null"],
-      "expose": ["80/tcp"],
-      "args": [ "value1", "value2"],
-      "stopsignal": "stop",
-      "shell": [ "/bin/bash", "-c", "echo", "hello" ],
-      "comment_1": "This is a comment"
-    }
-```
-
-#### Example for .dockerignore Generation ( generateIgnoreFile function )
-
-##### Input
-```javascript
-['node_modules','.git']
-```
-
-##### Output
-
-```javascript
+```text
 node_modules
 .git
+dist
 ```
 
+## Error handling
 
+The `generate` and `generateFromArray` functions reject with `Input Validation error` when the input does not satisfy the JSON schema.
 
-### License
+```javascript
+try {
+  await generator.generate({});
+} catch (error) {
+  console.error(error.message);
+  // Input Validation error
+}
 
-Copyright (c) 2015 Tibor Udvari. Released under the MIT license. See [LICENSE](https://github.com/tudvari/docker-composer/blob/master/LICENSE) for details.
+try {
+  await generator.generateFromArray([{run: 1}]);
+} catch (error) {
+  console.error(error.message);
+  // Input Validation error
+}
+```
+
+## Development
+
+See the [contribution guide](https://github.com/tudvari/dockerfile-generator/blob/master/CONTRIBUTING.md)
+for setup, testing, and pull request guidance. AI coding agents should also
+read the repository's [agent instructions](https://github.com/tudvari/dockerfile-generator/blob/master/AGENTS.md).
+
+```shell
+npm ci
+npm test
+npm run linter
+```
+
+## Release information
+
+See [ReleaseNotes.md](ReleaseNotes.md) for previous releases.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.

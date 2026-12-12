@@ -428,23 +428,91 @@ describe('JSON schema Tests', () => {
     expect(validationResult).toEqual(0);
   });
 
-  it.skip('Onbuild is String', () => {
+  it('Onbuild is String', () => {
     const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, onbuild: '/app'}, schema).errors.length;
-    expect(validationResult).not.toEqual(0);
+    expect(validationResult).toEqual(0);
   });
 
-  it.skip('Onbuild is Array', () => {
+  it('Onbuild is Array', () => {
     const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, onbuild: ['param1', 'param2']}, schema).errors.length;
     expect(validationResult).toEqual(0);
   });
 
-  it.skip('Onbuild is Number', () => {
+  it('Onbuild is Number', () => {
     const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, onbuild: 2}, schema).errors.length;
     expect(validationResult).not.toEqual(0);
   });
 
-  it.skip('Onbuild is Object', () => {
+  it('Onbuild is Object', () => {
     const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, onbuild: { }}, schema).errors.length;
+    expect(validationResult).not.toEqual(0);
+  });
+
+  it('Healthcheck is NONE string', () => {
+    const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, healthcheck: 'NONE'}, schema).errors.length;
+    expect(validationResult).toEqual(0);
+  });
+
+  it('Healthcheck is command object', () => {
+    const healthcheck = {
+      interval: '30s',
+      timeout: '5s',
+      retries: 3,
+      test: 'curl -f http://localhost',
+    };
+    const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, healthcheck}, schema).errors.length;
+    expect(validationResult).toEqual(0);
+  });
+
+  it('Healthcheck object requires NONE or a command', () => {
+    const emptyResult = v.validate({from: {baseImage: 'nginx:latest'}, healthcheck: {}}, schema).errors.length;
+    const falseNoneResult = v.validate({from: {baseImage: 'nginx:latest'}, healthcheck: {none: false}}, schema).errors.length;
+    const conflictingResult = v.validate({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: {none: true, test: 'curl'},
+    }, schema).errors.length;
+
+    expect(emptyResult).not.toEqual(0);
+    expect(falseNoneResult).not.toEqual(0);
+    expect(conflictingResult).not.toEqual(0);
+  });
+
+  it('Healthcheck command cannot be empty', () => {
+    const whitespaceResult = v.validate({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: ' ',
+    }, schema).errors.length;
+    const emptyArrayResult = v.validate({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: {test: []},
+    }, schema).errors.length;
+    const whitespaceTestResult = v.validate({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: {test: '  '},
+    }, schema).errors.length;
+    const emptyValueResult = v.validate({
+      from: {baseImage: 'nginx:latest'},
+      healthcheck: {test: ['curl', '']},
+    }, schema).errors.length;
+
+    expect(whitespaceResult).not.toEqual(0);
+    expect(emptyArrayResult).not.toEqual(0);
+    expect(whitespaceTestResult).not.toEqual(0);
+    expect(emptyValueResult).toEqual(0);
+  });
+
+  it('Healthcheck is number', () => {
+    const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, healthcheck: 2}, schema).errors.length;
+    expect(validationResult).not.toEqual(0);
+  });
+
+  it('Maintainer is string', () => {
+    const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, maintainer: 'Test User <test@example.com>'}, schema).errors.length;
+    expect(validationResult).toEqual(0);
+  });
+
+  it('Maintainer is number', () => {
+    const validationResult = v.validate({from: {baseImage: 'nginx:latest'}, maintainer: 2}, schema).errors.length;
     expect(validationResult).not.toEqual(0);
   });
 

@@ -11,6 +11,12 @@ module.exports.generate = (input) => {
   });
 };
 
+module.exports.generateFromArray = (inputArray) => {
+  return new Promise((resolve) => {
+    resolve(DockerGenerator.generateDockerFileFromArray(inputArray));
+  });
+};
+
 module.exports.convertToJSON = (dockerFileStream) => {
   return JsonGenerator.generateJSON(dockerFileStream);
 };

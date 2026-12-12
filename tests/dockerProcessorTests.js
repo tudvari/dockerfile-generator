@@ -123,6 +123,58 @@ describe('DockerProcessorTests - Fragments', () => {
     expect(processor.processShell(['test.shell', '-b', 'testparam'])).toEqual('SHELL [ "test.shell", "-b", "testparam" ]');
   });
 
+  it('HEALTHCHECK - NONE', () => {
+    expect(processor.processHealthCheck('NONE')).toEqual('HEALTHCHECK NONE');
+  });
+
+  it('HEALTHCHECK - shell command', () => {
+    const params = {
+      interval: '30s',
+      timeout: '5s',
+      retries: 3,
+      test: 'curl -f http://localhost',
+    };
+    expect(processor.processHealthCheck(params)).toEqual('HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -f http://localhost');
+  });
+
+  it('HEALTHCHECK - exec command', () => {
+    const params = {
+      start_period: '5s',
+      test: ['curl', '-f', 'http://localhost'],
+    };
+    expect(processor.processHealthCheck(params)).toEqual('HEALTHCHECK --start-period=5s CMD [ "curl", "-f", "http://localhost" ]');
+  });
+
+  it('HEALTHCHECK - escapes exec command values', () => {
+    const params = {
+      test: ['echo', 'a "quoted" word'],
+    };
+    expect(processor.processHealthCheck(params))
+        .toEqual('HEALTHCHECK CMD [ "echo", "a \\"quoted\\" word" ]');
+  });
+
+  it('HEALTHCHECK - rejects invalid configuration', () => {
+    expect(() => processor.processHealthCheck({})).toThrow('Invalid HEALTHCHECK configuration');
+    expect(() => processor.processHealthCheck({none: true, test: 'curl'}))
+        .toThrow('Invalid HEALTHCHECK configuration');
+    expect(() => processor.processHealthCheck({test: []}))
+        .toThrow('Invalid HEALTHCHECK configuration');
+  });
+
+  it('ONBUILD - string', () => {
+    expect(processor.processOnBuild('RUN npm install')).toEqual('ONBUILD RUN npm install');
+  });
+
+  it('ONBUILD - array', () => {
+    expect(processor.processOnBuild(['RUN npm install', 'COPY . /app']))
+        .toEqual('ONBUILD RUN npm install\nONBUILD COPY . /app');
+  });
+
+  it('MAINTAINER - test', () => {
+    expect(processor.processMaintainer('Test User <test@example.com>'))
+        .toEqual('MAINTAINER Test User <test@example.com>');
+  });
+
   it('COMMENT - string', () => {
     expect(processor.processComment('Some Value')).toEqual('# Some Value');
   });
@@ -135,6 +187,14 @@ describe('DockerProcessorTests - determineTests', () => {
 
   it('determine - FROM with counter', () => {
     expect(processor.determineFunction('from-1').name).toEqual('processFrom');
+  });
+
+  it('determine - FROM with uppercase underscore counter', () => {
+    expect(processor.determineFunction('FROM_1').name).toEqual('processFrom');
+  });
+
+  it('does not apply stage suffixes to other instructions', () => {
+    expect(processor.determineFunction('healthcheck_1').name).toEqual('processComment');
   });
 
   it('determine - RUN', () => {
@@ -162,7 +222,7 @@ describe('DockerProcessorTests - determineTests', () => {
   });
 
   it('determine - COPY', () => {
-     expect(processor.determineFunction('copy').name).toEqual('processCopy');
+    expect(processor.determineFunction('copy').name).toEqual('processCopy');
   });
 
   it('determine - ENTRYPOINT', () => {
@@ -191,6 +251,18 @@ describe('DockerProcessorTests - determineTests', () => {
 
   it('determine - SHELL', () => {
     expect(processor.determineFunction('shell').name).toEqual('processShell');
+  });
+
+  it('determine - HEALTHCHECK', () => {
+    expect(processor.determineFunction('healthcheck').name).toEqual('processHealthCheck');
+  });
+
+  it('determine - ONBUILD', () => {
+    expect(processor.determineFunction('onbuild').name).toEqual('processOnBuild');
+  });
+
+  it('determine - MAINTAINER', () => {
+    expect(processor.determineFunction('maintainer').name).toEqual('processMaintainer');
   });
 
   it('determine - COMMENT', () => {

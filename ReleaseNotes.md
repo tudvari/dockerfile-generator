@@ -1,5 +1,10 @@
 # Release Notes
 
+## Version 6.0.0 (12.12.2026)
+- Add HEALTHCHECK, ONBUILD, and MAINTAINER support
+- Add the public generateFromArray API with input validation
+- Migrate ESLint to flat config and run linting in GitHub Actions
+
 ## Version 5.0.6 (22.09.2026)
 - Update dependencies
 

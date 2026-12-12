@@ -18,6 +18,8 @@ The purpose of this document to collect the supported keywords with examples.
 - [working_dir](#working_dir)
 - [args](#args)
 - [onbuild](#onbuild)
+- [healthcheck](#healthcheck)
+- [maintainer](#maintainer)
 - [shell](#shell)
 - [comment](#comment)
 
@@ -599,6 +601,118 @@ ARG arg2
 ```javascript
 FROM nginx:latest
 STOPSIGNAL signal
+```
+
+### ONBUILD
+### Keyword schema
+```json
+"onbuild": {
+    "oneOf": [
+        {"type": "string", "minLength": 1},
+        {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "minLength": 1}
+        }
+    ]
+}
+```
+
+ONBUILD accepts one trigger or an array of triggers.
+
+###### Input
+```javascript
+{
+    "from": {"baseImage": "nginx:latest"},
+    "onbuild": ["RUN npm install", "COPY . /app"]
+}
+```
+###### Output
+```dockerfile
+FROM nginx:latest
+ONBUILD RUN npm install
+ONBUILD COPY . /app
+```
+
+### HEALTHCHECK
+### Keyword schema
+```json
+"healthcheck": {
+    "oneOf": [
+        {"type": "string", "minLength": 1, "pattern": "\\S"},
+        {
+            "type": "object",
+            "properties": {
+                "none": {"enum": [true]}
+            },
+            "required": ["none"],
+            "additionalProperties": false
+        },
+        {
+            "type": "object",
+            "properties": {
+                "interval": {"type": "string", "minLength": 1},
+                "timeout": {"type": "string", "minLength": 1},
+                "start_period": {"type": "string", "minLength": 1},
+                "start_interval": {"type": "string", "minLength": 1},
+                "retries": {"type": "integer", "minimum": 1},
+                "test": {
+                    "oneOf": [
+                        {"type": "string", "minLength": 1, "pattern": "\\S"},
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {"type": "string"}
+                        }
+                    ]
+                }
+            },
+            "required": ["test"],
+            "additionalProperties": false
+        }
+    ]
+}
+```
+
+A non-empty string supplies a complete HEALTHCHECK suffix. Use `{"none": true}` to disable the health check, or provide an object with a non-empty `test` string or array; optional timing and retry settings become Docker options. An array `test` uses exec form, and each argument is escaped.
+
+###### Input
+```javascript
+{
+    "from": {"baseImage": "nginx:latest"},
+    "healthcheck": {
+        "interval": "30s",
+        "timeout": "5s",
+        "retries": 3,
+        "test": "curl -f http://localhost"
+    }
+}
+```
+###### Output
+```dockerfile
+FROM nginx:latest
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -f http://localhost
+```
+
+### MAINTAINER
+### Keyword schema
+```json
+"maintainer": {"type": "string"}
+```
+
+MAINTAINER is retained for Dockerfile compatibility; modern Dockerfiles generally use a `LABEL maintainer=...` instead.
+
+###### Input
+```javascript
+{
+    "from": {"baseImage": "nginx:latest"},
+    "maintainer": "Test User <test@example.com>"
+}
+```
+###### Output
+```dockerfile
+FROM nginx:latest
+MAINTAINER Test User <test@example.com>
 ```
 
 ### SHELL

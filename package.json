@@ -1,14 +1,24 @@
 {
   "name": "dockerfile-generator",
-  "version": "5.0.6",
+  "version": "6.0.0",
   "description": "Dockerfile generator for NodeJS",
   "main": "index.js",
+  "files": [
+    "index.js",
+    "lib/dockerGenerator.js",
+    "lib/dockerProcessor.js",
+    "lib/jsonGenerator.js",
+    "lib/jsonProcessor.js",
+    "schema.json",
+    "References.md",
+    "ReleaseNotes.md"
+  ],
   "scripts": {
     "generate-tests": "./node_modules/mocha/bin/mocha generateTests.js",
     "convertjson-tests": "./node_modules/mocha/bin/mocha convertToJSONTests.js",
     "test": "jest --config jest.config.cjs",
-    "linter": "npx eslint *.js tests/*.js",
-    "lint": "./node_modules/eslint/bin/eslint.js -c .eslintrc.js ."
+    "linter": "eslint .",
+    "lint": "npm run linter"
   },
   "keywords": [
     "dockerfile",
@@ -34,11 +44,5 @@
   "overrides": {
     "glob": "^14.0.8",
     "minimatch": "^11.0.10"
-  },
-  "nyc": {
-    "all": true,
-    "exclude": [
-      "*Test.js"
-    ]
   }
 }
